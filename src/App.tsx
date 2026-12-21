@@ -26,6 +26,7 @@ import {
   Archive,
   ExternalLink,
   FileText,
+  Eye,
 } from 'lucide-react';
 import { DriveClient, DriveError } from './lib/drive';
 import {
@@ -38,7 +39,7 @@ import {
   matchesRecord,
   sortCards,
 } from './lib/model';
-import { compressImage, computeFileHash, safeUrl, validateFile } from './lib/security';
+import { compressImage, computeFileHash, safeUrl, sanitizeHtml, validateFile } from './lib/security';
 import { getVisibleCards, useVaultStore } from './store/vaultStore';
 import { AttachmentRef, CardRecord, LayoutMode, SectionRecord, SortMode, VaultRecord } from './types/vault';
 import { NoteModal } from './components/NoteModal';
@@ -116,6 +117,7 @@ export function App() {
   } = useVaultStore();
 
   const [preview, setPreview] = useState<{ url: string; type: string; name: string } | null>(null);
+  const [viewCard, setViewCard] = useState<CardRecord | null>(null);
   const [showStorage, setShowStorage] = useState(false);
   const [bulkMoveTarget, setBulkMoveTarget] = useState<string>('');
   const searchInputRef = useRef<HTMLInputElement>(null);
@@ -929,12 +931,20 @@ export function App() {
                     )}
 
                     <div className="flex items-center justify-between pt-2 mt-auto border-t border-slate-200/60 dark:border-slate-800/60 text-xs">
-                      <button
-                        onClick={() => setDraft({ ...card }, false)}
-                        className="font-medium text-indigo-600 dark:text-indigo-400 hover:underline"
-                      >
-                        Edit
-                      </button>
+                      <div className="flex items-center gap-3">
+                        <button
+                          onClick={() => setViewCard(card)}
+                          className="font-medium text-slate-600 dark:text-slate-300 hover:text-indigo-600 flex items-center gap-1"
+                        >
+                          <Eye className="w-3.5 h-3.5" /> View
+                        </button>
+                        <button
+                          onClick={() => setDraft({ ...card }, false)}
+                          className="font-medium text-indigo-600 dark:text-indigo-400 hover:underline"
+                        >
+                          Edit
+                        </button>
+                      </div>
                       <div className="flex items-center gap-3">
                         <button
                           onClick={() =>
@@ -974,6 +984,102 @@ export function App() {
         <span role="status">{status}</span>
         <span>Google Drive-only storage · Zero permanent local data</span>
       </footer>
+
+      {viewCard && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4 overflow-y-auto">
+          <div className="w-full max-w-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl overflow-hidden my-auto">
+            <div className="flex items-center justify-between px-5 py-4 border-b border-slate-200 dark:border-slate-800">
+              <h2 className="text-lg font-semibold truncate">{viewCard.title || 'Untitled'}</h2>
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => {
+                    const target = viewCard;
+                    setViewCard(null);
+                    setDraft({ ...target }, false);
+                  }}
+                  className="px-3 py-1.5 rounded-lg text-xs font-medium bg-indigo-600 text-white hover:bg-indigo-700"
+                >
+                  Edit
+                </button>
+                <button
+                  onClick={() => setViewCard(null)}
+                  className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+            <div className="p-5 space-y-4 max-h-[75vh] overflow-y-auto">
+              {viewCard.description && (
+                <p className="text-sm text-slate-600 dark:text-slate-400">{viewCard.description}</p>
+              )}
+              {viewCard.htmlContent ? (
+                <div
+                  className="prose prose-sm dark:prose-invert max-w-none"
+                  dangerouslySetInnerHTML={{ __html: sanitizeHtml(viewCard.htmlContent) }}
+                />
+              ) : (
+                viewCard.text && (
+                  <p className="text-sm whitespace-pre-wrap">{viewCard.text}</p>
+                )
+              )}
+              {viewCard.links.length > 0 && (
+                <div className="space-y-1">
+                  <div className="text-xs font-semibold text-slate-400 uppercase">Links</div>
+                  {viewCard.links.map((l, i) => {
+                    const valid = safeUrl(l);
+                    return valid ? (
+                      <a
+                        key={i}
+                        href={valid}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="text-sm text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1.5"
+                      >
+                        <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+                        <span className="truncate">{valid}</span>
+                      </a>
+                    ) : null;
+                  })}
+                </div>
+              )}
+              {viewCard.attachments.length > 0 && (
+                <div className="space-y-1.5">
+                  <div className="text-xs font-semibold text-slate-400 uppercase">Attachments</div>
+                  <div className="flex flex-wrap gap-2">
+                    {viewCard.attachments.map((att) => (
+                      <button
+                        key={att.id}
+                        onClick={() => openAttachment(att)}
+                        className="text-xs px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 flex items-center gap-1.5"
+                      >
+                        <FileText className="w-3.5 h-3.5 text-indigo-500" />
+                        {att.name}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+              {viewCard.tags.length > 0 && (
+                <div className="flex flex-wrap gap-1.5">
+                  {viewCard.tags.map((tag) => (
+                    <span
+                      key={tag}
+                      className="text-xs px-2.5 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-300"
+                    >
+                      #{tag}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+            <div className="px-5 py-3 border-t border-slate-200 dark:border-slate-800 text-xs text-slate-500 flex justify-between">
+              <span>Created: {new Date(viewCard.createdAt).toLocaleString()}</span>
+              <span>Updated: {new Date(viewCard.updatedAt).toLocaleString()}</span>
+            </div>
+          </div>
+        </div>
+      )}
 
       {draft && (
         <NoteModal
