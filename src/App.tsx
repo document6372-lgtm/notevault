@@ -27,6 +27,8 @@ import {
   ExternalLink,
   FileText,
   Eye,
+  Copy,
+  Download,
 } from 'lucide-react';
 import { DriveClient, DriveError } from './lib/drive';
 import {
@@ -992,6 +994,22 @@ export function App() {
               <h2 className="text-lg font-semibold truncate">{viewCard.title || 'Untitled'}</h2>
               <div className="flex items-center gap-2">
                 <button
+                  onClick={async () => {
+                    const content = [viewCard.title, viewCard.description, viewCard.text]
+                      .filter(Boolean)
+                      .join('\n\n');
+                    try {
+                      await navigator.clipboard.writeText(content);
+                      addToast('success', 'Copied note text to clipboard');
+                    } catch {
+                      addToast('error', 'Failed to copy text');
+                    }
+                  }}
+                  className="px-3 py-1.5 rounded-lg text-xs font-medium border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-1.5"
+                >
+                  <Copy className="w-3.5 h-3.5" /> Copy Text
+                </button>
+                <button
                   onClick={() => {
                     const target = viewCard;
                     setViewCard(null);
@@ -1119,12 +1137,21 @@ export function App() {
           <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-4xl w-full max-h-[90vh] flex flex-col overflow-hidden">
             <div className="flex items-center justify-between px-4 py-3 border-b border-slate-200 dark:border-slate-800">
               <h3 className="font-semibold truncate">{preview.name}</h3>
-              <button
-                onClick={() => setPreview(null)}
-                className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"
-              >
-                <X className="w-4 h-4" />
-              </button>
+              <div className="flex items-center gap-2">
+                <a
+                  href={preview.url}
+                  download={preview.name}
+                  className="px-3 py-1.5 rounded-lg text-xs font-medium bg-indigo-600 text-white hover:bg-indigo-700 flex items-center gap-1.5"
+                >
+                  <Download className="w-3.5 h-3.5" /> Download
+                </a>
+                <button
+                  onClick={() => setPreview(null)}
+                  className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
             </div>
             <div className="p-4 flex-1 overflow-auto flex items-center justify-center">
               {preview.type.startsWith('image/') && preview.type !== 'image/svg+xml' ? (
