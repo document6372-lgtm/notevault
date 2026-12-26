@@ -1031,14 +1031,64 @@ export function App() {
               {viewCard.description && (
                 <p className="text-sm text-slate-600 dark:text-slate-400">{viewCard.description}</p>
               )}
-              {viewCard.htmlContent ? (
-                <div
-                  className="prose prose-sm dark:prose-invert max-w-none"
-                  dangerouslySetInnerHTML={{ __html: sanitizeHtml(viewCard.htmlContent) }}
-                />
+              {viewCard.text ? (
+                <div className="space-y-1.5">
+                  {viewCard.text
+                    .split('\n')
+                    .map((l) => l.trim())
+                    .filter(Boolean)
+                    .map((line, idx) => {
+                      const colonIdx = line.indexOf(':');
+                      const isUrl = safeUrl(line) !== null;
+                      const copyValue =
+                        !isUrl && colonIdx > 0 && colonIdx < line.length - 1
+                          ? line.slice(colonIdx + 1).trim()
+                          : line;
+                      const validLineUrl = safeUrl(line);
+
+                      return (
+                        <div
+                          key={idx}
+                          className="flex items-center justify-between gap-2 px-3 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/60 text-sm"
+                        >
+                          {validLineUrl ? (
+                            <a
+                              href={validLineUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="text-indigo-600 dark:text-indigo-400 hover:underline truncate flex items-center gap-1.5"
+                            >
+                              <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+                              <span className="truncate">{validLineUrl}</span>
+                            </a>
+                          ) : (
+                            <span className="break-all">{line}</span>
+                          )}
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              try {
+                                await navigator.clipboard.writeText(copyValue);
+                                addToast('success', 'Copied to clipboard');
+                              } catch {
+                                addToast('error', 'Failed to copy');
+                              }
+                            }}
+                            className="shrink-0 px-2 py-1 rounded text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 flex items-center gap-1"
+                            title={`Copy "${copyValue}"`}
+                          >
+                            <Copy className="w-3 h-3" /> Copy
+                          </button>
+                        </div>
+                      );
+                    })}
+                </div>
               ) : (
-                viewCard.text && (
-                  <p className="text-sm whitespace-pre-wrap">{viewCard.text}</p>
+                viewCard.htmlContent && (
+                  <div
+                    className="prose prose-sm dark:prose-invert max-w-none"
+                    dangerouslySetInnerHTML={{ __html: sanitizeHtml(viewCard.htmlContent) }}
+                  />
                 )
               )}
               {viewCard.links.length > 0 && (
@@ -1047,16 +1097,34 @@ export function App() {
                   {viewCard.links.map((l, i) => {
                     const valid = safeUrl(l);
                     return valid ? (
-                      <a
+                      <div
                         key={i}
-                        href={valid}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="text-sm text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1.5"
+                        className="flex items-center justify-between gap-2 px-3 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/60"
                       >
-                        <ExternalLink className="w-3.5 h-3.5 shrink-0" />
-                        <span className="truncate">{valid}</span>
-                      </a>
+                        <a
+                          href={valid}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="text-sm text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1.5 truncate"
+                        >
+                          <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+                          <span className="truncate">{valid}</span>
+                        </a>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            try {
+                              await navigator.clipboard.writeText(valid);
+                              addToast('success', 'Link copied');
+                            } catch {
+                              addToast('error', 'Failed to copy');
+                            }
+                          }}
+                          className="shrink-0 px-2 py-1 rounded text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 flex items-center gap-1"
+                        >
+                          <Copy className="w-3 h-3" /> Copy
+                        </button>
+                      </div>
                     ) : null;
                   })}
                 </div>
