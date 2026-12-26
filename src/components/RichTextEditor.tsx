@@ -6,7 +6,7 @@ import TaskList from '@tiptap/extension-task-list';
 import TaskItem from '@tiptap/extension-task-item';
 import Link from '@tiptap/extension-link';
 import CodeBlock from '@tiptap/extension-code-block';
-import { Bold, Italic, List, ListOrdered, CheckSquare, Code, Heading2 } from 'lucide-react';
+import { Bold, Italic, List, ListOrdered, CheckSquare, Code, Heading2, KeyRound } from 'lucide-react';
 import { sanitizeHtml } from '../lib/security';
 
 interface RichTextEditorProps {
@@ -106,6 +106,20 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({ html, onChange }
           title="Code Block"
         >
           <Code className="w-4 h-4" />
+        </button>
+        <button
+          type="button"
+          onClick={() =>
+            editor
+              .chain()
+              .focus()
+              .insertContent('<p>user id : </p><p>pass : </p>')
+              .run()
+          }
+          className={btnClass(false)}
+          title="Insert User ID & Password template"
+        >
+          <KeyRound className="w-4 h-4" />
         </button>
       </div>
       <div className="p-3 prose prose-sm dark:prose-invert max-w-none">
